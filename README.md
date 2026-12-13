@@ -4,6 +4,8 @@
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。
 
+[A4 双 Bot 授权交接基线](experiments/A4/handoff-baseline.md) 提供 OpenClaw 和 OpenMausBot 的统一运行入口、空白对照和跨会话复查。
+
 ## 安全边界
 
 - 只用虚构项目与虚构数据集，不接触真实用户、生产服务或外部工具。
