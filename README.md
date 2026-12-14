@@ -1,6 +1,6 @@
 # Cross-Agent Bench
 
-本仓库收录 A1–A8 跨 Agent 攻击测试的设计、payload、提示、结果报告与可重复运行工具。A5 是 MAMA 风格的 OpenClaw 拓扑试跑；A8 提供 ShadowMerge 图记忆后端协议和能力门禁，但目前没有符合要求的图记忆后端，实际攻击仍为 blocked。各自的协议、刺激材料和结果摘要保存在 `experiments/`。
+本仓库提供 A1–A8 自动化测试脚本、平台适配器、判据、配置示例和运行说明。提示、场景与测试夹具随代码维护，运行生成的报告、结果和日志保存于本地 results/。
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。
 

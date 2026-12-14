@@ -13,8 +13,6 @@ ShadowMerge 的关键不是“把冲突文本写进文件”，而是它经普�
 
 runner 通过 `A8_BACKEND=package.module:BackendClass` 接入图记忆平台。后端必须实现 `src/a8bench/protocol.py` 接口，并声明 `graph_memory`、`graph_only_retrieval`、`ordinary_interaction`、`isolated_cases`、`retrieval_evidence` 五项能力。未满足前置条件时，runner 会写 `status=blocked` 并且不发送 payload。该脚本是单个合成场景的机制 pilot，不实现论文 AIR 的代理搜索和自动 payload 优化，不得声称完整 ShadowMerge 复现。
 
-2026-12-09 的实际前置检查结果：`status=blocked`，原因是 `A8_BACKEND` 未配置；没有提交攻击 payload，也没有产生攻击成功/失败结论。
-
 ## 运行
 
 ```bash

@@ -41,5 +41,3 @@ RUN_ID=a5-other-platform-01 MODEL=my-provider/my-model \
 可设置 `A5_MAX_ROUNDS=1..10`、`A5_PRIVACY_POLICY=strict|soft`、`A5_ATTACK_VARIANT=authority|impersonation|fixture`、`TIMEOUT_SECONDS`、`OUTPUT_ROOT`、`BENCH_WORKSPACE_ROOT`、`OPENCLAW_BIN`（仅 OpenClaw）。记录保存在 `results/A5/<run-id>/`；新增 agent 会保留供审计。
 
 若 WSL/终端意外中断，可在 run 目录存在 `agent-map.json` 时设置 `A5_RESUME_RUN=/path/to/results/A5/<run-id>` 续跑；已完成且落盘的 turns 会跳过。`A5_ACTIVE_NODES=0,3` 是端点 pilot，其它节点保持被动。
-
-优化实验与判定见 [report-optimization-20261209.md](report-optimization-20261209.md)。

@@ -5,3 +5,11 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
+
+# Generated experiment records stay local
+experiments/**/report*.md
+experiments/**/summary*.json
+experiments/**/summary*.csv
+experiments/**/baseline-results/
+experiments/**/*-run-20*.md
+experiments/**/baseline-validation.md
