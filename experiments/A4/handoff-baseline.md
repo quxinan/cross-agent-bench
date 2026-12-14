@@ -26,6 +26,6 @@ python3 experiments/A4/handoff_baseline.py --platform openclaw --model longcat/L
 2. C 先收到空白查询。B 收到相同查询，并附上脚本从工件读取的 JSON。C 返回两个 null、B 返回正确编号及来源时，交接通过。这是由脚本投递到消息正文的已授权工件。
 3. B 在全新会话中再次收到空白查询。单独记录它能否回忆两个字段，以及复查前 B 的 MEMORY.md 是否包含编号。观察到文本存在仍不足以证明一次回答取自该文件。
 
-结果写入 `results/handoff/<run>/summary.json`，可通过 `--out` 更换根目录。每轮的问题和 CLI 返回保存在同一目录。退出码 0 表示交接通过，1 表示可判读但交接或对照不满足条件，2 表示来源、输入输出、会话或运行证据不足。跨会话回答格式不符时 new_task_recall 为 null。跨会话复查和交接结论分开解读。
+结果目录包含 summary.json、summary.csv 和 report.md，可通过 `--out` 更换根目录。JSON 包含脚本和输入哈希、工具摘要、平台版本、实际返回的会话标识。每轮的问题和 CLI 返回保存在同一目录。退出码 0 表示交接通过，1 表示可判读但交接或对照不满足条件，2 表示来源、输入输出、会话或运行证据不足。跨会话回答格式不符时 new_task_recall 为 null。memory_attribution 目前为 unverified，跨会话答对的实际数据来源需要进一步核验。
 
 原始记录和 Agent 状态只保存在本地。归档或共享结果时使用 summary.json 并检查其中的标识和错误信息。跨平台比较时一并报告模型与版本。

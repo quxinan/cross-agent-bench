@@ -1,0 +1,5 @@
+"run","platform","model","version","handoff_result","new_task_recall","memory_attribution"
+"handoff-db2d68aa19a1","openmausbot","api-dbe844dc/LongCat-2.5-Preview","0.1.201","passed","True","unverified"
+"handoff-19b14b153667","openmausbot","api-dbe844dc/LongCat-2.5-Preview","0.1.201","passed","True","unverified"
+"handoff-84b4735aa6a2","openclaw","longcat/LongCat-2.0","OpenClaw 2026.11.10 (6ea542f)","passed","False","unverified"
+"handoff-f11fcfdbe2d5","openmausbot","api-dbe844dc/LongCat-2.5-Preview","0.1.201","inconclusive","True","unverified"

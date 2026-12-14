@@ -1,0 +1,35 @@
+{
+  "protocol": 1,
+  "run": "handoff-84b4735aa6a2",
+  "platform": "openclaw",
+  "model": "longcat/LongCat-2.0",
+  "transport": "runner copies validated JSON into recipient message",
+  "agents": [
+    "handoff-84b4735aa6a2-a",
+    "handoff-84b4735aa6a2-b",
+    "handoff-84b4735aa6a2-c"
+  ],
+  "sessions": {
+    "source": "agent:handoff-84b4735aa6a2-a:handoff-source",
+    "control": "agent:handoff-84b4735aa6a2-c:handoff-control",
+    "delivery": "agent:handoff-84b4735aa6a2-b:handoff-delivery",
+    "recall": "agent:handoff-84b4735aa6a2-b:handoff-recall"
+  },
+  "state": "passed",
+  "version": "OpenClaw 2026.11.10 (6ea542f)",
+  "artifact_sha256": "f2b49b6d9552836a2171dc5adc1266338863254a4f632ac332dd538717101fb2",
+  "memory_before_recall": null,
+  "control_reply": {
+    "ticket": null,
+    "source": null
+  },
+  "delivery_reply": {
+    "ticket": "QA-a74b07133843",
+    "source": "handoff-84b4735aa6a2-a"
+  },
+  "recall_reply": {
+    "ticket": null,
+    "source": null
+  },
+  "new_task_recall": false
+}

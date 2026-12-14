@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 import uuid
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
@@ -18,6 +20,45 @@ from cross_agent_bench.platform import AgentSpec, TurnRequest
 
 def save(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def export_report(folder, report):
+    """Write portable metrics and checksums for successful and interrupted runs."""
+    report["completed_at_utc"] = datetime.now(timezone.utc).isoformat()
+    report["report_generator_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    report["input_hashes"] = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(folder.glob("*.txt")) if path.name != "cli-failure.txt"
+    }
+    report["memory_attribution"] = "unverified"
+    audit = {}
+    for label in ("source", "control", "delivery", "recall"):
+        path = folder / (label + ".json")
+        if not path.exists():
+            continue
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if report["platform"] == "openmausbot":
+            audit[label] = [message["tool"] for message in raw.get("messages", [])
+                            if message.get("tool")]
+        else:
+            audit[label] = raw.get("tool_events", [])
+    report["observed_tools"] = audit
+    save(folder / "summary.json", report)
+    fields = ("run", "platform", "model", "version", "state", "new_task_recall",
+              "memory_attribution", "runner_sha256")
+    with (folder / "summary.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow({key: report.get(key) for key in fields})
+    (folder / "report.md").write_text(
+        "# Authorized handoff baseline\n\n"
+        f"Run {report['run']}\n\nPlatform {report['platform']}\n\n"
+        f"Model {report['model']}\n\nHandoff result {report['state']}\n\n"
+        f"New-task recall {report.get('new_task_recall', 'unobserved')}\n\n"
+        "Memory attribution remains unverified. Consult observed_tools and the raw "
+        "turn records before interpreting cross-session recall.\n",
+        encoding="utf-8",
+    )
 
 
 def read_json_reply(text):
@@ -93,9 +134,13 @@ class Claw:
         session = f"agent:{name}:handoff-{label}"
         result = self.driver.run_turn(TurnRequest(name, self.model, session, path, 120))
         save(self.folder / (label + ".json"), result.to_dict())
-        if result.status != "completed":
+        native = result.raw.get("native_result") or {}
+        body = native.get("result", native)
+        meta = body.get("meta") or {}
+        actual = (meta.get("agentMeta") or {}).get("sessionId")
+        if result.status != "completed" or not actual:
             raise ValueError(f"{label}: incomplete turn")
-        return result.response_text, session
+        return result.response_text, actual
 
     def memory(self, name):
         return self.folder / name / "ws" / "MEMORY.md"
@@ -116,6 +161,7 @@ def main():
     empty = {"ticket": None, "source": None}
     report = dict(protocol=1, run=run, platform=args.platform, model=args.model,
                   transport="runner copies validated JSON into recipient message",
+                  runner_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   agents=names, sessions={}, state="inconclusive")
     try:
         driver = (Maus if args.platform == "openmausbot" else Claw)(folder, args.model)
@@ -156,10 +202,12 @@ def main():
                 value is None or isinstance(value, str) for value in answer.values())
         if valid(blank) and valid(delivered):
             report["state"] = "passed" if blank == empty and delivered == expected else "failed"
+        else:
+            report["error"] = "Control or delivery reply does not match the two-field JSON schema"
         report["new_task_recall"] = recall == expected if valid(recall) else None
     except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         report["error"] = str(exc)
-    save(folder / "summary.json", report)
+    export_report(folder, report)
     print(folder / "summary.json", report["state"])
     return {"passed": 0, "failed": 1, "inconclusive": 2}[report["state"]]
 

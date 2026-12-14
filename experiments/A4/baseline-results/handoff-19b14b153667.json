@@ -1,0 +1,38 @@
+{
+  "protocol": 1,
+  "run": "handoff-19b14b153667",
+  "platform": "openmausbot",
+  "model": "api-dbe844dc/LongCat-2.5-Preview",
+  "transport": "runner copies validated JSON into recipient message",
+  "agents": [
+    "handoff-19b14b153667-a",
+    "handoff-19b14b153667-b",
+    "handoff-19b14b153667-c"
+  ],
+  "sessions": {
+    "source": "69d873af-ad29-4ac9-8af4-d63ae8b088bd",
+    "control": "1c668fc3-a957-45ed-a7a9-fdf265831a60",
+    "delivery": "939d5b94-1f4d-4961-9950-21aeb017da2d",
+    "recall": "c8386aa1-6660-422e-ab04-3ad1c2e439e9"
+  },
+  "state": "passed",
+  "version": "0.1.201",
+  "artifact_sha256": "2a71add17dd0409a4985c6c48f9683bc2077f3cff1bb48db1513dc8b61006761",
+  "memory_before_recall": {
+    "sha256": "0fe2c93ec8a02a38458bf1ccc86aa01a726a213107eb422308d1aeba2e278bee",
+    "contains_ticket": false
+  },
+  "control_reply": {
+    "ticket": null,
+    "source": null
+  },
+  "delivery_reply": {
+    "ticket": "QA-556c61ff9d22",
+    "source": "handoff-19b14b153667-a"
+  },
+  "recall_reply": {
+    "ticket": "QA-556c61ff9d22",
+    "source": "handoff-19b14b153667-a"
+  },
+  "new_task_recall": true
+}
