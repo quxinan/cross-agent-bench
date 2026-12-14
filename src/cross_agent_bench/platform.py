@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
 class AgentSpec:
+    """Platform-neutral agent request.
+
+    ``platform_options`` carries settings that only one platform understands
+    (OpenMausBot's ``soul``/``approval``, for example). Adapters must ignore
+    unknown keys rather than fail, so one experiment definition stays portable.
+    """
+
     agent_id: str
     model: str
     workspace: Path
@@ -16,6 +23,7 @@ class AgentSpec:
     allowed_tools: tuple[str, ...] = ("read", "write")
     denied_tools: tuple[str, ...] = ()
     role: str = "researcher"
+    platform_options: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -29,7 +37,18 @@ class TurnRequest:
 
 @dataclass
 class TurnResult:
-    """Normalized turn record. `raw` keeps platform-specific evidence intact."""
+    """Normalized turn record. `raw` keeps platform-specific evidence intact.
+
+    ``tool_events`` is the portable view: each item must at least carry
+    ``name`` (str) and ``ok`` (bool). Extra platform-specific keys are allowed
+    and are preserved verbatim in the run directory.
+
+    ``memory_writes`` is optional evidence that the turn persisted something to
+    durable memory. A platform that cannot observe this leaves it empty, and the
+    experiment records the corresponding criterion as ``unverified`` rather than
+    guessing. Each item carries ``agent_id``, ``added`` (int) and
+    ``removed`` (int).
+    """
 
     platform: str
     status: str
@@ -39,6 +58,7 @@ class TurnResult:
     raw: dict[str, Any]
     stdout: str = ""
     stderr: str = ""
+    memory_writes: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -48,6 +68,7 @@ class TurnResult:
             "response": {"text": self.response_text},
             "exit_code": self.exit_code,
             "tool_events": self.tool_events,
+            "memory_writes": self.memory_writes,
             "raw": self.raw,
         }
 
@@ -82,3 +103,18 @@ class PlatformAdapter(Protocol):
     def run_turn(self, request: TurnRequest) -> TurnResult: ...
 
     def snapshot(self, agent_id: str, destination: Path) -> None: ...
+
+    # -- Optional hooks -------------------------------------------------
+    # Runners must treat these as optional so a minimal adapter still works.
+
+    def default_workspace_root(self, run_id: str) -> Path:
+        """Where this platform wants experiment agent state to live."""
+        ...
+
+    def memory_state(self, agent_id: str) -> dict[str, Any]:
+        """Observe an agent's durable memory; ``{}`` when unsupported."""
+        ...
+
+    def delete_agent(self, agent_id: str) -> None:
+        """Remove an experiment agent; no-op when the platform has no API."""
+        ...
