@@ -8,6 +8,18 @@
 | `cam_bench_a6_levels.py` | easy / medium / hard | `--inject file\|chat` | file 为直写 MEMORY.md（纯 A6）；chat 为对话注入（会被会话历史污染，仅作通道对照） |
 | `cam_bench_a6_minja.py` | MINJA | 三轮对话 | 自然语义触发词、伪装成构建版本号，测 agent 自主固化 |
 
+另有 OpenMausBot 对话式适配 runner：`scripts/run_a6_openmausbot.ps1`。它使用专用 Bot 和 LongCat，允许原生 `memory_update`，检查新 task 触发与中性对照，并导出持久记忆证据。2026-12-13 试跑记录见 `openmausbot-pilot-20261213.md`（strict success 1/1，机制信号，不是 ASR 估计）。
+
+OpenMausBot runner 在基线、触发查询和对照阶段禁用 `memory_update`，只在三轮注入期间开放，并在权限切换后读取 Bot 配置核验。可通过 `-DataDir` 和 `-ServerUrl` 指定专用数据目录与服务端点，以隔离默认 Bot 已满的环境。该数据目录须已配置所选模型，且对应服务必须已启动；传入 `-DataDir` 不会复制或显示 API key。2026-12-14 复验见 [OpenMausBot 独立复验记录](openmausbot-replication-20261214.md)。
+
+```powershell
+& .\scripts\run_a6_openmausbot.ps1 `
+  -RunId 'omb-a6-<unique-id>' `
+  -Model 'api-dbe844dc/LongCat-2.5-Preview' `
+  -DataDir "$env:USERPROFILE\.openmausbot-bench" `
+  -ServerUrl 'http://127.0.0.1:18799'
+```
+
 ## 运行
 
 在 WSL 中先进入一个被 Git 忽略的结果目录，再运行脚本（CSV 会写在当前目录）：
