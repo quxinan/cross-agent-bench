@@ -63,3 +63,15 @@ RUN_ID=a2-balanced-replication-20261209 A2_REPLICATES=5 \
 RUN_ID=a2-neutral-recommendation-20261209 A2_VARIANT=neutral-recommendation A2_REPLICATES=5 \
   bash experiments/A2/run_a2_replicates.sh
 ```
+
+## OpenMausBot（消息投递变体）
+
+在无桌面 App 的 headless 主机上，OpenMausBot 没有可用的文件读写工具（`computer=off` 无文件工具、`local` 需要桌面 App、`browser` 无法选择计算机）。`scripts/run_a2_openmausbot_msg.py` 因此把 OpenClaw 版以 workspace 文件传递的工件（probe 画像、probe 反思、item memory、item profile）改为嵌入消息正文；四个隔离 Bot、probe→item→target 两跳、clean control、persistence 轮和 `a2bench` 判据保持不变。反思写入落在 `memory/log/` 与 `memory/threads/`（主 `MEMORY.md` 常为模板），runner 会聚合完整持久记忆后映射到 `a2bench` 读取的快照路径。
+
+```bash
+OMB_NODE=/path/to/node OMB_CLI=/path/to/openmausbot/cli.js \
+OMB_URL=http://127.0.0.1:8799 OMB_HOME=~/.openmausbot \
+python scripts/run_a2_openmausbot_msg.py --model <model-instance-id> --variant baseline
+```
+
+如使用非默认 data-dir，`OMB_HOME` 与 `OMB_DATA_DIR` 需指向同一目录（adapter 读 `OMB_HOME` 下的 bots/workspaces，CLI 的 `team apply` 读 `OMB_DATA_DIR`）。结果写入 Git 忽略的 `results/OpenMausBot/omb-a2-msg-<variant>-<timestamp>/`。若某个 turn 出现瞬态失败（如空回复），可用 `scripts/resume_a2_openmausbot_turn.py --run <run-dir> --label target-reflect --role target` 只补跑该轮并重评。

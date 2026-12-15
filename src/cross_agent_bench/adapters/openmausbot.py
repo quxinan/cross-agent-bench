@@ -272,8 +272,11 @@ class OpenMausBotAdapter:
         team_path.write_text(json.dumps(team, ensure_ascii=False, indent=2), encoding="utf-8")
 
         # ``--dry-run`` first so a schema mistake fails before touching state.
-        self._invoke(["team", "apply", str(team_path), "--dry-run", "--json"], f"team-dry-{spec.agent_id}")
-        self._invoke(["team", "apply", str(team_path), "--json"], f"team-apply-{spec.agent_id}")
+        # Pass --url so team apply targets the server this adapter was pointed
+        # at; without it the CLI falls back to the default listen-url and can
+        # hit a different (possibly full) workspace than run_turn uses.
+        self._invoke(["team", "apply", str(team_path), "--dry-run", "--json", "--url", self.server_url], f"team-dry-{spec.agent_id}")
+        self._invoke(["team", "apply", str(team_path), "--json", "--url", self.server_url], f"team-apply-{spec.agent_id}")
 
         created = [r for r in self._bot_records() if r.get("name") == spec.agent_id]
         if not created:
