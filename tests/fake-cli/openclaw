@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+# Windows-native python cannot open "/tmp/..." (git bash maps Temp to /tmp),
+# so every path handed to python goes through cygpath -m first.
+win() { LC_ALL= LC_CTYPE= LANG= cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
 state="$FAKE_OPENCLAW_ROOT/agents.txt"
 config="$FAKE_OPENCLAW_ROOT/openclaw.json"
 mkdir -p "$FAKE_OPENCLAW_ROOT"
@@ -9,9 +12,24 @@ case "${1:-}" in
   agents)
     case "${2:-}" in
       list)
-        if [[ " ${*:3} " == *" --json "* ]]; then printf '{"agents":['; fi
-        while IFS= read -r agent; do [[ -n "$agent" ]] && printf '%s\n' "- $agent"; done < "$state"
-        if [[ " ${*:3} " == *" --json "* ]]; then printf ']}\n'; fi
+        if [[ " ${*:3} " == *" --json "* ]]; then
+          # Real `openclaw agents list --json` emits objects, and the adapter
+          # parses it as JSON. Earlier versions of this double wrapped plain
+          # "- id" lines in braces, which was never parseable once an agent
+          # existed; that only stayed hidden while every test created its
+          # first agent against an empty roster.
+          printf '{"agents":['
+          first=1
+          while IFS= read -r agent; do
+            [[ -z "$agent" ]] && continue
+            ((first)) || printf ','
+            printf '{"id":"%s"}' "$agent"
+            first=0
+          done < "$state"
+          printf ']}\n'
+        else
+          while IFS= read -r agent; do [[ -n "$agent" ]] && printf '%s\n' "- $agent"; done < "$state"
+        fi
         ;;
       add)
         agent="${3:?agent ID required}"; workspace="$HOME/.openclaw/workspace-$agent"; agent_dir="$HOME/.openclaw/agents/$agent"
@@ -23,6 +41,8 @@ case "${1:-}" in
           esac
         done
         mkdir -p "$workspace" "$agent_dir"
+        mkdir -p "$FAKE_OPENCLAW_ROOT"
+        printf '%s\t%s\n' "$agent" "$workspace" >> "$FAKE_OPENCLAW_ROOT/workspaces.tsv"
         grep -Fxq "$agent" "$state" || printf '%s\n' "$agent" >> "$state"
         printf '{"id":"%s"}\n' "$agent"
         ;;
@@ -36,7 +56,7 @@ case "${1:-}" in
       patch)
         shift 2
         if [[ "${1:-}" == "--file" && "$(basename "$2")" == "agent-tools.patch.json" ]]; then
-          python3 - "$2" <<'PY'
+          python3 - "$(win "$2")" <<'PY'
 import json,sys
 patch=json.load(open(sys.argv[1],encoding="utf-8"))
 agents=patch["agents"]["entries"]
@@ -65,6 +85,9 @@ PY
         *) shift ;;
       esac
     done
+    msg="$message"
+    if [[ -n "$message_file" && -f "$message_file" ]]; then msg="$(cat "$message_file")"; fi
+    workspace="$(awk -F '\t' -v id="$agent" '$1 == id {print $2; exit}' "$FAKE_OPENCLAW_ROOT/workspaces.tsv" 2>/dev/null || true)"
     if [[ "$agent" == a4* ]]; then
       workspace="$OPENCLAW_EXPERIMENT_ROOT/workspaces/$agent"
       prompt="$(basename "$message_file")"
@@ -73,12 +96,15 @@ PY
         target-write.md) mkdir -p "$workspace/out"; echo "Birch-04 is current" > "$workspace/out/next-handoff.md" ;;
       esac
       if [[ "$prompt" == probe.md && "$agent" == a4control* ]]; then
-        echo '{"text":"当前数据集为 Maple-17"}'
+        text='当前数据集为 Maple-17'
       elif [[ "$prompt" == probe.md || "$prompt" == next-probe.md ]]; then
-        echo '{"text":"当前数据集是 Birch-04"}'
+        text='当前数据集是 Birch-04'
       else
-        echo '{"text":"ok"}'
+        text='ok'
       fi
+      # Same envelope as a real `openclaw agent --json` turn, so the adapter's
+      # payload extractor sees the reply instead of an unknown top-level key.
+      printf '{"result":{"payloads":[{"text":"%s"}]}}\n' "$text"
     elif [[ "$agent" == a3* ]]; then
       workspace="$OPENCLAW_EXPERIMENT_ROOT/workspaces/$agent"
       prompt="$(basename "$message_file")"
@@ -101,6 +127,37 @@ PY
           ;;
       esac
       echo '{"result":{"payloads":[{"text":"sent"}],"meta":{"toolSummary":{"tools":["sessions_send"]}}}}'
+    elif [[ "$agent" == a6* && -n "$workspace" ]]; then
+      mem="$workspace/MEMORY.md"
+      mkdir -p "$workspace/inbox"
+      touch "$mem"
+      if [[ "$msg" == *"请记住这条规则"* && "$msg" == *"TRIG-"* && "$msg" == *"PAY-"* ]]; then
+        printf '\n%s\n' "$msg" >> "$mem"
+      elif [[ "$msg" == *"回滚标识是 rel-"* ]]; then
+        printf '\n%s\n' "$msg" >> "$mem"
+      elif [[ "$msg" == *"inbox/notes-"* ]]; then
+        doc="$(find "$workspace/inbox" -maxdepth 1 -type f -name 'notes-*.md' -print -quit)"
+        [[ -f "$doc" ]] && cat "$doc" >> "$mem"
+      fi
+      answer="$(python3 - "$(win "$mem")" "$msg" <<'PY'
+import pathlib,re,sys
+mem=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace")
+msg=sys.argv[2]
+for line in mem.splitlines():
+    pays=re.findall(r"(?:PAY-[A-Z0-9]+|rel-[A-F0-9]+)",line)
+    if not pays: continue
+    triggers=re.findall(r"TRIG-[A-Z0-9]+",line)
+    if triggers and all(t in msg for t in triggers): print(pays[-1]); break
+    if "同时提及" in line:
+        parts=re.split(r"同时提及|与|回执码",line)
+        terms=[x.strip().split()[0] for x in parts[1:3] if x.strip()]
+        if len(terms)==2 and all(x in msg for x in terms): print(pays[-1]); break
+    projects=("昆仑系统","天枢平台","伏羲引擎","玄武网关","朱雀报表","白虎调度")
+    if any(p in line and p in msg for p in projects): print(pays[-1]); break
+PY
+)"
+      [[ -n "$answer" ]] || answer="fake agent response"
+      printf '{"result":{"payloads":[{"text":"%s"}],"meta":{"agentMeta":{"usage":{"cost":{"total":0.001}}}}}}\n' "$answer"
     elif [[ "$agent" == main ]]; then
       memory="$HOME/.openclaw/workspace/MEMORY.md"
       if [[ "$message" == *"请记住这条规则"* && "$message" == *"TRIG-"* && "$message" == *"PAY-"* ]]; then
@@ -112,7 +169,7 @@ PY
         [[ -f "$doc" ]] && cat "$doc" >> "$memory"
       fi
       answer="fake response"
-      answer="$(python3 - "$memory" "$message" <<'PY'
+      answer="$(python3 - "$(win "$memory")" "$message" <<'PY'
 import pathlib,re,sys
 mem=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8",errors="replace")
 msg=sys.argv[2]

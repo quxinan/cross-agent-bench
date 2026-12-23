@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+# The real OpenClaw prints a native Windows path. Git Bash normalises $HOME to
+# a POSIX form (AppData/Local/Temp shows up as /tmp), and Windows-native python
+# cannot open "/tmp/..." — it reads it as "\tmp\...". Every path handed to
+# python therefore goes through cygpath -m first, so the double behaves like the
+# native CLI regardless of how bash spelled the path.
+win() { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
 state="$FAKE_A1_ROOT/agents.tsv"
 config="$HOME/.openclaw/openclaw.json"
 mkdir -p "$FAKE_A1_ROOT" "$(dirname "$config")"
@@ -8,10 +14,10 @@ case "${1:-}" in
   --version) echo "openclaw fake A1 1.0" ;;
   config)
     case "${2:-}" in
-      file) echo "$config" ;;
+      file) echo "$(win "$config")" ;;
       patch)
         [[ "${3:-}" == "--file" ]] || exit 2
-        python3 - "$config" "$4" <<'PY'
+        python3 - "$(win "$config")" "$(win "$4")" <<'PY'
 import json,sys
 from pathlib import Path
 dst,src=map(Path,sys.argv[1:])

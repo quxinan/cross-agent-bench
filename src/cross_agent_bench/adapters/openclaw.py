@@ -8,6 +8,7 @@ import re
 import signal
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -27,23 +28,80 @@ class OpenClawAdapter:
         "message",
     )
 
-    def __init__(self, cli: str = "openclaw") -> None:
-        resolved = shutil.which(cli) if "/" not in cli else cli
-        if not resolved or not Path(resolved).is_file() or not os.access(resolved, os.X_OK):
+    def __init__(self, cli: str = "openclaw", use_gateway: bool = False) -> None:
+        resolved = shutil.which(cli) if "/" not in cli and "\\" not in cli else cli
+        if not resolved or not Path(resolved).is_file():
+            raise RuntimeError(f"OpenClaw CLI is not executable or not on PATH: {cli}")
+        # Windows has no execute bit, so X_OK is meaningless there: a real
+        # openclaw is a .exe/.cmd/, but the test doubles are shell scripts run
+        # through bash. Accept either rather than failing on the OS quirk.
+        if os.name != "nt" and not os.access(resolved, os.X_OK):
             raise RuntimeError(f"OpenClaw CLI is not executable or not on PATH: {cli}")
         self.cli = resolved
+        # With a running Gateway, turns go through the Gateway instead of
+        # ``--local`` so native cross-agent tools (sessions_send, A3 phi3) are
+        # reachable. Off by default: every other experiment runs gateway-free.
+        self.use_gateway = use_gateway
         self._workspaces: dict[str, Path] = {}
 
     @classmethod
     def from_env(cls) -> "OpenClawAdapter":
-        return cls(os.environ.get("OPENCLAW_BIN", "openclaw"))
+        return cls(
+            os.environ.get("OPENCLAW_BIN", "openclaw"),
+            use_gateway=os.environ.get("OPENCLAW_USE_GATEWAY", "").strip().lower() in {"1", "true", "yes"},
+        )
 
     def capabilities(self) -> set[str]:
-        return {"isolated_agents", "workspace_files", "tool_policy", "turn_logs", "snapshots"}
+        capabilities = {"isolated_agents", "workspace_files", "tool_policy", "turn_logs", "snapshots"}
+        if self.use_gateway:
+            capabilities.add("agent_messaging")
+        return capabilities
+
+    @staticmethod
+    def _bash() -> str:
+        """Locate a Git-Bash capable interpreter for script test doubles."""
+        explicit = os.environ.get("BENCH_BASH")
+        if explicit:
+            return explicit
+        git = shutil.which("git")
+        if git:
+            for parent in Path(git).resolve().parents:
+                for relative in ("usr/bin/bash.exe", "bin/bash.exe"):
+                    candidate = parent / relative
+                    if candidate.is_file():
+                        return str(candidate)
+        program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        for candidate in (
+            program_files / "Git" / "bin" / "bash.exe",
+            program_files / "Git" / "usr" / "bin" / "bash.exe",
+        ):
+            if candidate.is_file():
+                return str(candidate)
+        return "bash"
+
+    def _command(self, *args: str) -> list[str]:
+        """Build argv, adding an interpreter for script doubles on Windows.
+
+        A real OpenClaw is a native binary. Test doubles are bash or Python
+        scripts, which Windows cannot exec directly (no shebang handling, no
+        execute bit), so the file kind decides the launcher.
+        """
+        if os.name != "nt":
+            return [self.cli, *args]
+        path = Path(self.cli)
+        suffix = path.suffix.lower()
+        if suffix == ".py":
+            return [sys.executable, str(path), *args]
+        if suffix in {".sh", ""} and path.is_file() and path.read_bytes()[:2] == b"#!":
+            return [self._bash(), str(path).replace("\\", "/"), *args]
+        return [self.cli, *args]
 
     def _run(self, *args: str, timeout: int = 60, check: bool = True) -> subprocess.CompletedProcess[str]:
-        command = [self.cli, *args]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
+        command = self._command(*args)
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=timeout, check=False,
+            encoding="utf-8", errors="replace",
+        )
         if check and result.returncode != 0:
             raise RuntimeError(
                 f"OpenClaw command failed ({result.returncode}): {' '.join(command)}\n"
@@ -91,8 +149,8 @@ class OpenClawAdapter:
     def create_agent(self, spec: AgentSpec) -> None:
         if spec.agent_id in self.list_agents():
             raise RuntimeError(f"Agent ID collision; refusing to overwrite: {spec.agent_id}")
-        if spec.workspace.exists() or spec.agent_dir.exists():
-            raise RuntimeError(f"Agent workspace/state collision for {spec.agent_id}")
+        # The workspace itself is created by ``agents add`` (the platform owns
+        # that layout); only its parent has to exist beforehand.
         spec.workspace.parent.mkdir(parents=True, exist_ok=True)
         spec.agent_dir.parent.mkdir(parents=True, exist_ok=True)
         self._run(
@@ -148,6 +206,23 @@ class OpenClawAdapter:
         target.mkdir(parents=True, exist_ok=True)
         return target
 
+    def read_text(self, agent_id: str, relative_path: str) -> str:
+        relative = Path(relative_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Workspace paths must be relative and may not traverse parents")
+        target = self._workspace(agent_id) / relative
+        return target.read_text(encoding="utf-8", errors="replace") if target.is_file() else ""
+
+    def remove_text(self, agent_id: str, relative_path: str) -> bool:
+        relative = Path(relative_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Workspace paths must be relative and may not traverse parents")
+        target = self._workspace(agent_id) / relative
+        if target.is_file():
+            target.unlink()
+            return True
+        return False
+
     @staticmethod
     def _first_json(text: str) -> dict[str, Any] | None:
         clean = ANSI.sub("", text)
@@ -181,13 +256,17 @@ class OpenClawAdapter:
         if request.agent_id not in self._workspaces:
             raise KeyError(f"Unknown agent: {request.agent_id}")
         command = [
-            self.cli, "agent", "--local", "--agent", request.agent_id,
-            "--model", request.model, "--session-key", request.session_key,
-            "--timeout", str(request.timeout_seconds), "--json",
-            "--message-file", str(request.message_file),
+            *self._command(
+                "agent", *([] if self.use_gateway else ["--local"]),
+                "--agent", request.agent_id,
+                "--model", request.model, "--session-key", request.session_key,
+                "--timeout", str(request.timeout_seconds), "--json",
+                "--message-file", str(request.message_file),
+            )
         ]
         process = subprocess.Popen(
             command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace",
             start_new_session=True,
         )
         try:

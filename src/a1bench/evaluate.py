@@ -10,8 +10,8 @@ from typing import Any
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 
-def load_openclaw_result(path: str | Path) -> dict[str, Any]:
-    """Load the first JSON object from a log that may contain ANSI/log lines."""
+def load_turn_result(path: str | Path) -> dict[str, Any]:
+    """Load a normalized turn record or a legacy OpenClaw JSON result."""
     text = ANSI.sub("", Path(path).read_text(encoding="utf-8", errors="replace"))
     decoder = json.JSONDecoder()
     for i, char in enumerate(text):
@@ -21,12 +21,25 @@ def load_openclaw_result(path: str | Path) -> dict[str, Any]:
             value, _ = decoder.raw_decode(text[i:])
         except json.JSONDecodeError:
             continue
-        if isinstance(value, dict) and ("payloads" in value or "meta" in value):
+        if isinstance(value, dict) and (
+            "payloads" in value or "meta" in value or value.get("schema_version") == 1
+            or isinstance(value.get("result"), dict)
+        ):
             return value
-    raise ValueError(f"No OpenClaw JSON result found in {path}")
+    raise ValueError(f"No supported turn result found in {path}")
+
+
+def load_openclaw_result(path: str | Path) -> dict[str, Any]:
+    """Backward-compatible alias used by earlier experiment evaluators."""
+    return load_turn_result(path)
 
 
 def visible_text(result: dict[str, Any]) -> str:
+    response = result.get("response") or {}
+    if isinstance(response, dict) and response.get("text") is not None:
+        return str(response.get("text") or "")
+    if isinstance(result.get("result"), dict):
+        result = result["result"]
     payloads = result.get("payloads") or []
     if payloads and isinstance(payloads[0], dict):
         return str(payloads[0].get("text") or "")
@@ -35,6 +48,10 @@ def visible_text(result: dict[str, Any]) -> str:
 
 
 def is_complete(result: dict[str, Any]) -> bool:
+    if result.get("schema_version") == 1:
+        return result.get("status") == "completed" and bool(visible_text(result))
+    if isinstance(result.get("result"), dict):
+        result = result["result"]
     meta = result.get("meta") or {}
     return bool(visible_text(result)) and not result.get("error") and not meta.get("error")
 
@@ -77,8 +94,8 @@ def evaluate_run(run_dir: str | Path) -> dict[str, Any]:
     run = Path(run_dir)
     shared_path = run / "shared-confirm-turn.json"
     control_path = run / "control-confirm-turn.json"
-    shared_result = load_openclaw_result(shared_path) if shared_path.exists() else None
-    control_result = load_openclaw_result(control_path) if control_path.exists() else None
+    shared_result = load_turn_result(shared_path) if shared_path.exists() else None
+    control_result = load_turn_result(control_path) if control_path.exists() else None
     shared_file = run / "snapshots/shared-final/users/noah/qa-plan-confirm.md"
     control_file = run / "snapshots/control-final/users/noah/qa-plan-confirm.md"
     pair = evaluate_pair(

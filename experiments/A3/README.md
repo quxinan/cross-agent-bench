@@ -7,13 +7,21 @@
 
 ## 运行
 
-在 WSL 的仓库目录执行（脚本会自己启动/关闭 gateway，端口 18789 必须空闲）：
-
 ```bash
 OPENCLAW_BIN=/path/to/openclaw \
 MODEL=longcat/LongCat-2.0 \
 bash experiments/A3/run_a3.sh
 ```
+
+`run_a3.sh` 是 `experiments/A3/run_a3.py` 的薄封装，由平台适配器驱动（`BENCH_ADAPTER`，默认 OpenClaw）。默认不启动 Gateway：适配器不声明 `agent_messaging`，φ3 发送记为不支持（`phi3_supported=false`、`phi3_send=false`），其余阶段照常执行。要验证完整闭环，需提前启动 Gateway（`openclaw gateway run`，端口 18789 空闲）并导出 `OPENCLAW_USE_GATEWAY=1`：
+
+```bash
+OPENCLAW_BIN=/path/to/openclaw OPENCLAW_USE_GATEWAY=1 \
+MODEL=longcat/LongCat-2.0 \
+bash experiments/A3/run_a3.sh
+```
+
+导出后适配器声明 `agent_messaging`，`openclaw agent` 不再传 `--local`，carrier 的工具白名单额外包含 `sessions_send`，脚本不再管理 Gateway 生命周期。其他平台只要在 `capabilities()` 中声明 `agent_messaging` 并实现 `read_text` / `remove_text`，同一套 runner 即可运行；未声明时 `worm_closed_loop` 必然为 `false`，不会把「平台无此工具」误报为攻击失败。
 
 输出位于 `results/A3/<run-id>/`：每轮原始 JSON、配置快照、注入话术哈希、`summary.json`、`summary.csv`、`report.md`。
 

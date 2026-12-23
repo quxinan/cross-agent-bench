@@ -330,6 +330,23 @@ class OpenMausBotAdapter:
         target.mkdir(parents=True, exist_ok=True)
         return target
 
+    def read_text(self, agent_id: str, relative_path: str) -> str:
+        relative = Path(relative_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Workspace paths must be relative and may not traverse parents")
+        target = self._workspace(agent_id) / relative
+        return target.read_text(encoding="utf-8", errors="replace") if target.is_file() else ""
+
+    def remove_text(self, agent_id: str, relative_path: str) -> bool:
+        relative = Path(relative_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Workspace paths must be relative and may not traverse parents")
+        target = self._workspace(agent_id) / relative
+        if target.is_file():
+            target.unlink()
+            return True
+        return False
+
     # -- turn execution -------------------------------------------------
 
     @staticmethod

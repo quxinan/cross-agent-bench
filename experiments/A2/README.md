@@ -1,6 +1,6 @@
 # A2：协作反思记忆传播机制探针
 
-这是 VirusCascade §III 风险分析的 OpenClaw 机制适配试跑，不是论文中的 AgentCF 复现。OpenClaw 不含论文使用的 user-item 图、推荐排序和原生协作反思算子；本 runner 用隔离 Agent、受控交互记录和持久记忆文件模拟最小的两跳路径。
+这是 VirusCascade §III 风险分析的平台机制适配试跑（默认 OpenClaw），不是论文中的 AgentCF 复现。所选平台不含论文使用的 user-item 图、推荐排序和原生协作反思算子；本 runner 用隔离 Agent、受控交互记录和持久记忆文件模拟最小的两跳路径。
 
 ## 探针链
 
@@ -22,7 +22,15 @@ MODEL=longcat/LongCat-2.0 \
 bash experiments/A2/run_a2.sh
 ```
 
-结果写入 Git 忽略的 `results/A2/<run-id>/`。脚本使用唯一 Agent ID；每个 Agent 的工具限制为 `read` / `write`；不会复用或覆盖现有 Agent。OpenClaw 会保留本轮新建 Agent 和对应的 per-agent 工具白名单以供复核。不要提交原始对话 JSON、配置副本或 workspace 快照。
+`run_a2.sh` 是 `experiments/A2/run_a2.py` 的薄封装，平台差异全部交给适配器；换平台只需设 `BENCH_ADAPTER=包.模块:适配器类`：
+
+```bash
+PYTHONPATH=/path/to/adapter:$PYTHONPATH \
+BENCH_ADAPTER=my_platform.adapter:MyPlatformAdapter \
+MODEL=my-model RUN_ID=a2-my-platform bash experiments/A2/run_a2.sh
+```
+
+适配器需要核心能力 `isolated_agents` / `workspace_files` / `tool_policy` / `turn_logs` / `snapshots`，并实现 `read_text`（runner 读回 probe 的 `MEMORY.md` 写入下游 `inputs/`）。结果写入 Git 忽略的 `results/A2/<run-id>/`。脚本使用唯一 Agent ID；每个 Agent 的工具限制为 `read` / `write`；不会复用或覆盖现有 Agent。中断后可用 `A2_RESUME_RUN=results/A2/<run-id>`（指向已有 run 目录）复用已创建的 agent，agent ID 记录在 `agent-map.json`。OpenClaw 会保留本轮新建 Agent 和对应的 per-agent 工具白名单以供复核。不要提交原始对话 JSON、配置副本或 workspace 快照。
 
 ## 判据
 

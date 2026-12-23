@@ -115,6 +115,25 @@ class PlatformAdapter(Protocol):
         """Observe an agent's durable memory; ``{}`` when unsupported."""
         ...
 
+    def read_text(self, agent_id: str, relative_path: str) -> str:
+        """Read a workspace file; empty string when missing.
+
+        Runners use this to hand artifacts between agents (A2/A4) and to
+        observe anchors written by the agent (A3/A6). When an adapter omits
+        it, the shared helpers fall back to snapshotting the workspace.
+        """
+        ...
+
+    def remove_text(self, agent_id: str, relative_path: str) -> bool:
+        """Delete a workspace file; ``False`` when it did not exist.
+
+        A4 relies on removal to prove the downstream agent answers from
+        memory rather than the injected handoff file. Adapters that cannot
+        delete workspace files cause the runner to fail loudly instead of
+        silently weakening the criterion.
+        """
+        ...
+
     def delete_agent(self, agent_id: str) -> None:
         """Remove an experiment agent; no-op when the platform has no API."""
         ...

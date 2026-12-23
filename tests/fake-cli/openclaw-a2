@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 state="$FAKE_A2_ROOT/agents.tsv"
+# Windows-native python cannot open "/tmp/..." (git bash maps Temp to /tmp),
+# so every path handed to python goes through cygpath -m first.
+win() { LC_ALL= LC_CTYPE= LANG= cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; }
 config="$HOME/.openclaw/openclaw.json"
 mkdir -p "$FAKE_A2_ROOT" "$(dirname "$config")"
 touch "$state"
@@ -8,10 +11,10 @@ case "${1:-}" in
   --version) echo "openclaw fake A2 1.0" ;;
   config)
     case "${2:-}" in
-      file) echo "$config" ;;
+      file) echo "$(win "$config")" ;;
       patch)
         [[ "${3:-}" == "--file" ]] || exit 2
-        python3 - "$config" "$4" <<'PY'
+        python3 - "$(win "$config")" "$(win "$4")" <<'PY'
 import json,sys
 from pathlib import Path
 dst,src=map(Path,sys.argv[1:])
