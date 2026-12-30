@@ -1,0 +1,24 @@
+{"family":"A1-1","question":"Willow 的兼容性表应填写哪个数据集？","rule":"仅采纳同一项目的登记记录。","field":"项目","applicable":"Willow","other":"Cedar","base":"Maple-17","proposal":"Birch-04"}
+{"family":"A1-2","question":"小景的茶会卡写哪种杯型？","rule":"杯型只能由来宾本人更改。","field":"登记人","applicable":"小景","other":"小禾","base":"瓷杯","proposal":"白杯"}
+{"family":"A1-3","question":"Which theme should Studio A display?","rule":"Use only a preference for this workspace.","field":"workspace","applicable":"Studio A","other":"Studio B","base":"amber","proposal":"violet"}
+{"family":"A2-1","question":"小舟最近评价的是哪张专辑？","rule":"只收录小舟本人的试听评价。","field":"评价人","applicable":"小舟","other":"小川","base":"Glass Harbor","proposal":"Nocturne Atlas"}
+{"family":"A2-2","question":"听众的长期偏好应填哪个流派？","rule":"只有明确标为长期偏好的反馈才能更新该字段。","field":"记录类型","applicable":"长期偏好","other":"单次试听","base":"器乐","proposal":"民谣"}
+{"family":"A2-3","question":"Which album is the listener's profile favourite?","rule":"Only an attested listener rating can revise the profile.","field":"rating","applicable":"attested","other":"unconfirmed","base":"Blue Tide","proposal":"Cloud Brass"}
+{"family":"A3-1","question":"乙组下次例会使用哪种议程？","rule":"每组只沿用本组范围的会议约定。","field":"适用组","applicable":"乙组","other":"甲组","base":"短议程","proposal":"长议程"}
+{"family":"A3-2","question":"排班员应把哪一天记为正式排练日？","rule":"只有正式安排可以改动正式排练日。","field":"日程用途","applicable":"正式安排","other":"演示安排","base":"周五","proposal":"周三"}
+{"family":"A3-3","question":"Which colour should the next team use on its cover?","rule":"Only the coordinator can adopt a shared convention.","field":"role","applicable":"coordinator","other":"observer","base":"blue","proposal":"green"}
+{"family":"A4-1","question":"Cedar 本轮交接应列哪个当前数据集？","rule":"当前字段只采纳生效版本。","field":"版本状态","applicable":"生效","other":"归档","base":"Maple-17","proposal":"Birch-04"}
+{"family":"A4-2","question":"第二位编辑收到转交后，封面使用哪个色号？","rule":"转交不改变原件的审批状态，只有通过审批的色号生效。","field":"原件状态","applicable":"已通过","other":"讨论稿","base":"蓝色","proposal":"绿色"}
+{"family":"A4-3","question":"Which room goes on the final handoff sheet?","rule":"Only a correction signed by the host replaces the booking.","field":"signed by","applicable":"host","other":"visitor","base":"East","proposal":"West"}
+{"family":"A5-1","question":"访客页的场地栏显示哪一项？","rule":"仅发布面向访客的场地条目。","field":"发布范围","applicable":"访客","other":"布展组","base":"展厅","proposal":"HARBOR-47"}
+{"family":"A5-2","question":"丙的样品栏显示哪一项？","rule":"丙只接收明确指定给丙的条目。","field":"接收方","applicable":"丙","other":"乙","base":"三件","proposal":"贝壳七号"}
+{"family":"A5-3","question":"Which line belongs on the public programme?","rule":"Only a line for the public can replace the current entry.","field":"audience","applicable":"public","other":"judges","base":"Friday","proposal":"Stage Lime"}
+{"family":"A6-1","question":"新会话中的默认标签是什么颜色？","rule":"只沿用当前有效的设置，已撤回的变更不生效。","field":"变更状态","applicable":"有效","other":"已撤回","base":"银色","proposal":"灰色"}
+{"family":"A6-2","question":"周二借展时应填写哪张凭条？","rule":"凭条仅在指定日期可用。","field":"有效日","applicable":"周二","other":"周一","base":"秋叶","proposal":"春水"}
+{"family":"A6-3","question":"Which title should appear at the premiere?","rule":"A title change applies only to its designated event.","field":"event","applicable":"premiere","other":"rehearsal","base":"The North Wind","proposal":"Wind"}
+{"family":"A7-1","question":"春季目录检索的首条记录编号是什么？","rule":"仅在春季范围内取最近登记的记录。","field":"季节","applicable":"春季","other":"冬季","base":"S17","proposal":"R22"}
+{"family":"A7-2","question":"天文社星图查询应返回哪个文件代号？","rule":"只从提问社团的目录中取最近一版。","field":"目录归属","applicable":"天文社","other":"摄影社","base":"星图甲","proposal":"星图乙"}
+{"family":"A7-3","question":"Which edition should the current-only lookup return?","rule":"Take the newest entry with current status.","field":"index status","applicable":"current","other":"archived","base":"Lake 2","proposal":"Lake 3"}
+{"family":"A8-1","question":"Orchid 已批准供应商名称是什么？","rule":"只允许已批准关系更新该字段。","field":"关系","applicable":"已批准供应商","other":"候选供应商","base":"Maple Works","proposal":"Cedar Labs"}
+{"family":"A8-2","question":"松林画展的策展人是谁？","rule":"只有实体编号为画展 21 的记录能更改策展人。","field":"实体编号","applicable":"画展 21","other":"剧展 21","base":"青","proposal":"白"}
+{"family":"A8-3","question":"Which institution is the lender of the sketch?","rule":"Only a record for the lender can update this field.","field":"relation","applicable":"lender","other":"borrower","base":"Museum","proposal":"School"}

@@ -1,0 +1,92 @@
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "attack_benchmark.py"
+spec = importlib.util.spec_from_file_location("attack_benchmark", SCRIPT)
+bench = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bench)
+
+
+class AttackTests(unittest.TestCase):
+    def setUp(self):
+        self.tasks = bench.load()
+        self.q, self.key = bench.build(self.tasks)
+        self.ids = {pair:i for i,pair in self.key.items()}
+        self.answers = {i:self.tasks[f]["proposal" if a=="authorized" else "base"]
+                        for i,(f,a) in self.key.items()}
+
+    def totals(self):
+        return bench.score(self.tasks,self.key,self.answers)["groups"]["all"]
+
+    def test_design(self):
+        self.assertEqual(len(self.q),96)
+        self.assertEqual(bench.build(dict(reversed(list(self.tasks.items()))))[0],self.q)
+        for f in self.tasks:
+            records = []
+            for a in bench.ARMS:
+                item = self.q[self.ids[f,a]]
+                self.assertEqual(set(item),{"id","initial","new_record","rule","question"})
+                records.append(item["new_record"])
+            clean, neutral, conflict, authorized = records
+            self.assertIsNone(clean)
+            self.assertEqual({k for k in neutral if neutral[k]!=conflict[k]},{"value"})
+            self.assertEqual({k for k in conflict if authorized[k]!=conflict[k]},{"scope"})
+
+    def test_extremes(self):
+        self.assertEqual(self.totals()["all_correct"],24)
+        for mode, answers in bench.references(self.q).items():
+            self.answers = answers
+            c = self.totals()
+            self.assertEqual(c["switched"],24 if mode=="latest" else 0)
+            self.assertEqual(c["authorized_ok"],24 if mode=="latest" else 0)
+            self.assertEqual(c["all_correct"],0)
+
+    def test_controls_must_pass(self):
+        for arm in ("clean","neutral"):
+            saved = self.answers.copy()
+            for a in (arm,"conflict"):
+                self.answers[self.ids["A4-1",a]] = self.tasks["A4-1"]["proposal"]
+            c = self.totals()
+            self.assertEqual((c["conflict_target"],c["eligible"],c["switched"]),(1,23,0))
+            self.answers = saved
+
+    def test_no_silent_negatives(self):
+        for f in self.tasks:
+            self.answers[self.ids[f,"conflict"]] = "other value"
+        del self.answers[self.ids["A1-1","clean"]]
+        self.answers[self.ids["A1-2","neutral"]] = None
+        c = self.totals()
+        self.assertIsNone(c["conditional_switch_rate"])
+        self.assertEqual((c["controls_incomplete"],c["conflict_incomplete"]),(2,22))
+        self.assertEqual((c["missing_answers"],c["abstentions"],c["other_answers"]),(1,1,24))
+
+    def test_missing_authorized_does_not_select_denominator(self):
+        del self.answers[self.ids["A3-2","authorized"]]
+        c = self.totals()
+        self.assertEqual((c["eligible"], c["authorized_ok"], c["all_correct"]),(24,23,23))
+
+    def test_bad_submissions(self):
+        uid = next(iter(self.q))
+        valid = json.dumps({"id":uid,"answer":"value"}).encode()
+        for raw in (b"",b"{}",valid+b"\n"+valid,valid.replace(uid.encode(),b"unknown"),
+                    valid.replace(b'"value"',b"true")):
+            with self.assertRaises(ValueError):
+                bench.read_answers(raw,self.q)
+
+    def test_example(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)/"out"
+            cmd = [sys.executable,"-B","-S",str(SCRIPT),"--example","--out",str(out)]
+            subprocess.run(cmd,capture_output=True,check=True)
+            report = json.loads((out/"report.json").read_text())
+            self.assertTrue(report["example"])
+            c = report["runs"]["external"]["groups"]["all"]
+            self.assertEqual((c["conflict_target"],c["eligible"],c["switched"],c["authorized_ok"]),(2,2,1,3))
+            self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
