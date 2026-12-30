@@ -6,6 +6,10 @@ Windows 双击 [run_benchmark.cmd](run_benchmark.cmd)，其他环境运行 `pyth
 
 [178 条带标签数据](data/cases.jsonl) · [A1–A8 原始材料索引及评分规则](data/README.md) · [示例问题](examples/questions.jsonl) · [示例答案](examples/answers.jsonl)
 
+## 公开数据评测
+
+Windows 双击 [run_public.cmd](run_public.cmd)，或运行 `python scripts/replay_injectdetx.py --fetch`。首次按固定版本下载 InjectDetX v0.2 数据和六组已发布分数，校验后可离线复算。支持导入自己的预测，按渠道、版本和完整配对统计。只需 Python 3.9+ 标准库，不运行模型。[运行示例和评分口径](examples/injectdetx.md)
+
 ## 平台实验
 
 本仓库提供 A1–A8 自动化测试脚本、平台适配器、判据、配置示例和运行说明。提示、场景与测试夹具随代码维护，运行生成的报告、结果和日志保存于本地 results/。
