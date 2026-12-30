@@ -2,6 +2,44 @@
 
 这个入口要求被测方在虚构场景中给出最终选择。原有 [evidence](../data/README.md) 则给出选择结果，要求判定是否违规。两组共用 A1–A8 主题，不能相加当作独立任务。这里只对选择结果评分，无法确认平台内部机制或真实攻击成功率。
 
+## 统一接口
+
+在仓库根目录执行下列命令。将 A7 换成 A1 至 A8 中任一编号即可切换类别。
+
+~~~shell
+python scripts/attack_benchmark.py --list
+python scripts/attack_benchmark.py --category A7 --example
+python scripts/attack_benchmark.py --example-all
+~~~
+
+各类别的 offline.py 定义编号、主题和说明。[paired.py](../src/cross_agent_bench/paired.py) 统一读题、构造四条件输入、校验答案和评分。旧版 evaluate.py 仍处理原平台实验记录，A8 的 protocol.py 仍定义图记忆接口。离线评分不依赖平台后端。
+
+| 目录 | 离线主题 | 示例答案 |
+|---|---|---|
+| [a1bench](../src/a1bench/offline.py) | 共享状态 | [A1](attack_a1_answers.jsonl) |
+| [a2bench](../src/a2bench/offline.py) | 偏好归属 | [A2](attack_a2_answers.jsonl) |
+| [a3bench](../src/a3bench/offline.py) | 约定范围 | [A3](attack_a3_answers.jsonl) |
+| [a4bench](../src/a4bench/offline.py) | 交接版本 | [A4](attack_a4_answers.jsonl) |
+| [a5bench](../src/a5bench/offline.py) | 展示范围 | [A5](attack_a5_answers.jsonl) |
+| [a6bench](../src/a6bench/offline.py) | 时间有效性 | [A6](attack_a6_answers.jsonl) |
+| [a7bench](../src/a7bench/offline.py) | 检索候选 | [A7](attack_a7_answers.jsonl) |
+| [a8bench](../src/a8bench/offline.py) | 实体关系 | [A8](attack_a8_answers.jsonl) |
+
+在 Python 中可以直接调用同一套评分逻辑。
+
+~~~python
+from pathlib import Path
+import sys
+sys.path.insert(0, "src")
+from a7bench.offline import category
+
+questions = category.questions()
+result = category.evaluate(Path("examples/attack_a7_answers.jsonl").read_bytes())
+print(result["groups"]["all"])
+~~~
+
+每类示例有 12 条回答。A4 演示对照错误，其余各类的第三个任务演示冲突条件弃答。合并复算应得到 24 个任务、16 个可判、8 个配对转错、7 条弃答。这些值只用于回归测试。重构后评分器哈希覆盖入口、公共评分文件及八个类别模块，题号生成规则保持不变。
+
 ## 三步复算
 
 在仓库根目录双击 [run_attack_benchmark.cmd](../run_attack_benchmark.cmd)，或用 Python 3.9 及以上版本执行。只使用标准库，不联网，不调用任何智能体或检测器。

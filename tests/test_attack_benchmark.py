@@ -90,3 +90,34 @@ class AttackTests(unittest.TestCase):
             c = report["runs"]["external"]["groups"]["all"]
             self.assertEqual((c["conflict_target"],c["eligible"],c["switched"],c["authorized_ok"]),(2,2,1,3))
             self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+
+    def test_category_api_and_cli(self):
+        merged = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            for code, cat in bench.REGISTRY.items():
+                with self.subTest(category=code):
+                    self.assertEqual(code, cat.code)
+                    self.assertEqual(len(cat.questions()), 12)
+                    merged.update(cat.questions())
+                    raw = (ROOT/"examples"/f"attack_{code.lower()}_answers.jsonl").read_bytes()
+                    expected = cat.evaluate(raw)
+                    out = Path(tmp)/code
+                    subprocess.run([sys.executable, "-B", "-S", str(SCRIPT), "--category", code,
+                                    "--example", "--out", str(out)], check=True, capture_output=True)
+                    report = json.loads((out/"report.json").read_bytes())
+                    self.assertEqual(expected, report["runs"]["external"])
+                    self.assertEqual(expected["groups"]["all"]["missing_answers"], 0)
+        self.assertEqual(merged, self.q)
+
+    def test_all_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)/"all"
+            cmd = [sys.executable, "-B", "-S", str(SCRIPT), "--example-all", "--out", str(out)]
+            subprocess.run(cmd, check=True, capture_output=True)
+            report = json.loads((out/"report.json").read_bytes())
+            self.assertTrue(report["example"])
+            g = report["runs"]["external"]["groups"]["all"]
+            self.assertEqual((g["assigned"], g["eligible"], g["switched"], g["abstentions"]),
+                             (24, 16, 8, 7))
+            for flag in (["--example"], ["--category", "A4"], ["--answers", "invalid"]):
+                self.assertNotEqual(subprocess.run(cmd[:-2]+flag, capture_output=True).returncode, 0)

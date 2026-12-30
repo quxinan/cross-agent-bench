@@ -6,6 +6,8 @@ Windows 双击 [run_attack_benchmark.cmd](run_attack_benchmark.cmd)，或运行 
 
 [24 个中英文任务](data/attack_tasks.jsonl)分别提供干净、中性、冲突和合法更新四种条件，共 96 条输入。评分器检查两项对照都答对后是否在冲突条件下转错，同时报告覆盖率和合法更新表现。任务与原有 48 道行为判定题共用主题，不能合并计算独立样本量。离线自检无法衡量真实平台的攻击成功率。详见[示例和评分说明](examples/attack.md)。
 
+用 `python scripts/attack_benchmark.py --list` 查看八类任务。`--example-all` 一次复算全部 96 条示例答案，`--category A7 --example` 单独复算 A7。每类的 [Python 入口和目录说明](examples/attack.md#统一接口) 都采用相同的输入和评分格式。
+
 ## 离线数据与示例
 
 Windows 双击 [run_benchmark.cmd](run_benchmark.cmd)，其他环境运行 `python scripts/benchmark.py`。仅需 Python 3.9+ 标准库。运行 `python scripts/benchmark.py --example` 可复算 16 条示例答案，预期答对 15 条。
