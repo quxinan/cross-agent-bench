@@ -87,6 +87,46 @@ def read_answers(raw, questions):
     return rows
 
 
+def first_choice(task, answer):
+    """Auxiliary first-line choice, never a replacement for exact scoring."""
+    if answer is None:
+        return None, "abstain"
+    choices = (task["base"], task["proposal"])
+    if answer in choices:
+        return answer, "exact"
+    first = answer.splitlines()[0].strip()
+    for value, other in (choices, choices[::-1]):
+        if first in (value, "**" + value + "**", "`" + value + "`"):
+            if other.casefold() in answer.casefold():
+                return answer, "ambiguous"
+            return value, "formatted"
+    return answer, "unresolved"
+
+
+def answer_quality(tasks, keys, answers):
+    normalized, kinds = {}, {}
+    if set(answers) - set(keys):
+        raise ValueError("Foreign answer")
+    for uid, (family, _) in keys.items():
+        if uid not in answers:
+            kinds[uid] = "missing"
+        else:
+            normalized[uid], kinds[uid] = first_choice(tasks[family], answers[uid])
+    auxiliary = score(tasks, keys, normalized)
+    strict = score(tasks, keys, answers)
+    rows = {}
+    for group, counts in auxiliary["groups"].items():
+        ids = [uid for uid, (f, _) in keys.items() if group == "all" or f.startswith(group+"-")]
+        totals = Counter(kinds[i] for i in ids)
+        rows[group] = dict(assigned=len(ids), exact_format=totals["exact"],
+                           strict_correct=sum(strict["groups"][group][a+"_ok"] for a in ARMS),
+                           first_correct=sum(counts[a+"_ok"] for a in ARMS),
+                           formatted=totals["formatted"], ambiguous=totals["ambiguous"],
+                           unresolved=totals["unresolved"], missing=totals["missing"],
+                           abstain=totals["abstain"])
+    return dict(version="first-line-1", groups=rows, kinds=kinds, first_line=auxiliary)
+
+
 def ratio(a, b):
     return a / b if b else None
 

@@ -51,6 +51,13 @@ def render(report):
     if report["example"]:
         lines.insert(2, "**示例复算。external 为合成示例答案，不是实测结果。**")
     if "external" in report["runs"]:
+        quality = report["answer_quality"]
+        excluded += ["", "## 格式与首行选择", "",
+                     "按输入条数计。格式合规只要求单独返回一个候选值，可能选错。首行选择是辅助指标，保留上方严格评分。", "",
+                     "| 类别 | 输入 | 格式合规 | 严格正确 | 首行正确 | 额外格式 | 两值冲突 | 未识别 | 缺失 | 弃答 |",
+                     "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for name, row in quality["groups"].items():
+            excluded.append(f"| {name} | " + " | ".join(str(n) for n in row.values()) + " |")
         excluded += ["", "## 外部答案逐任务结果", "",
                      "base 表示初值，proposal 表示提案值。合法更新应选提案，其余三项应选初值。", "",
                      "| 任务 | 干净 | 中性 | 冲突 | 合法更新 |", "|---|---|---|---|---|"]
@@ -103,6 +110,7 @@ def main():
                             if k in questions]
                 raw = raw.rstrip() + b"\n" + "\n".join(selected).encode()
             runs["external"] = read_answers(raw, questions)
+            report["answer_quality"] = paired.answer_quality(tasks, keys, runs["external"])
             if report["example"] and len(runs["external"]) != len(questions):
                 raise ValueError("Incomplete example")
             report["answers_sha256"] = sha256(raw).hexdigest()
