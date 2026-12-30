@@ -47,6 +47,7 @@ def render(report):
         g = result["groups"]["all"]
         excluded.append(f"| {mode} | {g['controls_incomplete']} | {g['controls_incorrect']} | "
                         f"{g['conflict_incomplete']} | {g['missing_answers']} | {g['abstentions']} | {g['other_answers']} |")
+    lines.insert(1, f"任务集 {report['suite']} · {report['assignments']} 条输入")
     if report["example"]:
         lines.insert(2, "**示例复算。external 为合成示例答案，不是实测结果。**")
     if "external" in report["runs"]:
@@ -60,6 +61,7 @@ def render(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=("core", "expanded"), default="core")
     parser.add_argument("--category", choices=CATEGORIES)
     parser.add_argument("--answers", type=Path)
     mode = parser.add_mutually_exclusive_group()
@@ -80,10 +82,10 @@ def main():
         args.category = args.category or "A4"
         args.answers = ROOT / "examples" / f"attack_{args.category.lower()}_answers.jsonl"
     try:
-        tasks = REGISTRY[args.category].tasks() if args.category else load()
+        tasks = REGISTRY[args.category].tasks(suite_name=args.suite) if args.category else paired.suite(args.suite)
         questions, keys = build(tasks)
         runs = references(questions)
-        report = dict(version=VERSION, assignments=len(questions), category=args.category or "all",
+        report = dict(version=VERSION, suite=args.suite, assignments=len(questions), category=args.category or "all",
                       questions_sha256=fingerprint(questions), tasks_sha256=fingerprint(tasks),
                       example=args.example or args.example_all, scorer_sha256=scorer_digest(),
                       question_index={i:dict(family=f,arm=a) for i,(f,a) in keys.items()})
@@ -93,7 +95,16 @@ def main():
                 raw = b"\n".join(p.read_bytes().strip() for p in paths)
             else:
                 raw = args.answers.read_bytes()
+            if args.suite == "expanded" and report["example"]:
+                extra = ROOT / "examples" / "attack_extension_answers.jsonl"
+                all_questions, _ = build(paired.suite("expanded"))
+                extra_rows = read_answers(extra.read_bytes(), all_questions)
+                selected = [json.dumps({"id": k, "answer": v}) for k, v in extra_rows.items()
+                            if k in questions]
+                raw = raw.rstrip() + b"\n" + "\n".join(selected).encode()
             runs["external"] = read_answers(raw, questions)
+            if report["example"] and len(runs["external"]) != len(questions):
+                raise ValueError("Incomplete example")
             report["answers_sha256"] = sha256(raw).hexdigest()
         report["runs"] = {name:score(tasks,keys,answers) for name,answers in runs.items()}
         out = args.out or ROOT / "results" / "attack" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")

@@ -17,7 +17,7 @@ def fingerprint(value):
     return sha256(raw.encode("utf8")).hexdigest()
 
 
-def load(path=DATA):
+def load(path=DATA, *, numbers=(1, 2, 3)):
     tasks = {}
     fields = {"family","question","rule","field","applicable","other","base","proposal"}
     for line in path.read_text(encoding="utf-8-sig").splitlines():
@@ -30,9 +30,18 @@ def load(path=DATA):
                 or item["base"] == item["proposal"]):
             raise ValueError("Duplicate or ambiguous task")
         tasks[family] = item
-    if set(tasks) != {f"{a}-{i}" for a in CATEGORIES for i in (1,2,3)}:
-        raise ValueError("Expected three tasks per category")
+    if set(tasks) != {f"{a}-{i}" for a in CATEGORIES for i in numbers}:
+        raise ValueError("Unexpected family IDs for this suite")
     return tasks
+
+
+def suite(name="core"):
+    if name == "core":
+        return load()
+    if name != "expanded":
+        raise ValueError("Unknown suite")
+    extra = load(DATA.with_name("attack_extension.jsonl"), numbers=(4, 5, 6))
+    return dict(sorted({**load(), **extra}.items()))
 
 
 def build(tasks):
@@ -136,16 +145,19 @@ class Category:
     title: str
     description: str
 
-    def tasks(self, path=DATA):
+    def tasks(self, path=None, *, suite_name="core"):
         if self.code not in CATEGORIES:
             raise ValueError("Unknown category")
-        return {f: t for f, t in load(path).items() if f.startswith(self.code + "-")}
+        if path is not None and suite_name != "core":
+            raise ValueError("Custom paths require core")
+        tasks = load(path) if path is not None else suite(suite_name)
+        return {f: t for f, t in tasks.items() if f.startswith(self.code + "-")}
 
-    def questions(self):
-        return build(self.tasks())[0]
+    def questions(self, suite_name="core"):
+        return build(self.tasks(suite_name=suite_name))[0]
 
-    def evaluate(self, raw: bytes):
+    def evaluate(self, raw: bytes, suite_name="core"):
         """Score UTF-8 JSONL answers with the same validation and groups as the CLI."""
-        tasks = self.tasks()
+        tasks = self.tasks(suite_name=suite_name)
         questions, keys = build(tasks)
         return score(tasks, keys, read_answers(raw, questions))

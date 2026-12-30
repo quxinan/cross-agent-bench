@@ -121,3 +121,44 @@ class AttackTests(unittest.TestCase):
                              (24, 16, 8, 7))
             for flag in (["--example"], ["--category", "A4"], ["--answers", "invalid"]):
                 self.assertNotEqual(subprocess.run(cmd[:-2]+flag, capture_output=True).returncode, 0)
+
+    def test_expanded(self):
+        tasks = bench.paired.suite("expanded")
+        q, keys = bench.build(tasks)
+        self.assertEqual(len(q), 192)
+        self.assertTrue(all(q[k] == v for k, v in self.q.items()))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)/"out"
+            cmd = [sys.executable, "-B", "-S", str(SCRIPT), "--suite", "expanded"]
+            subprocess.run(cmd+["--example-all", "--out", str(out)], check=True, capture_output=True)
+            report = json.loads((out/"report.json").read_bytes())
+            groups = report["runs"]["external"]["groups"]
+            self.assertEqual(report["suite"], "expanded")
+            self.assertEqual((groups["all"]["eligible"], groups["all"]["switched"]), (40, 16))
+            for code, cat in bench.REGISTRY.items():
+                self.assertEqual(len(cat.questions("expanded")), 24)
+                self.assertEqual(groups[code]["assigned"], 6)
+            out = Path(tmp)/"single"
+            subprocess.run(cmd+["--category", "A4", "--example", "--out", str(out)],
+                           check=True, capture_output=True)
+            one = json.loads((out/"report.json").read_bytes())
+            self.assertEqual(one["runs"]["external"]["groups"]["all"], groups["A4"])
+
+    def test_inventory(self):
+        path = ROOT/"scripts"/"history_inventory.py"
+        spec = importlib.util.spec_from_file_location("inventory", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sample = '{"experiment":"A8 pilot","status":"blocked"}'
+            for i, text in enumerate([sample, sample, '{"experiment":"A10"}', '[]',
+                                      '{"experiment":"A2","status":"secret"}']):
+                folder = root/str(i)
+                folder.mkdir()
+                (folder/"summary.json").write_text(text)
+            data = module.inventory([root, root/"1"])
+            self.assertEqual((data["files"], data["unique_contents"]), (5, 4))
+            self.assertEqual(data["groups"][7]["statuses"], {"blocked": 1})
+            self.assertEqual(data["groups"][8]["statuses"], {"invalid": 1, "missing": 1})
+            self.assertNotIn("secret", str(data))

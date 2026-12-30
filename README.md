@@ -8,6 +8,8 @@ Windows 双击 [run_attack_benchmark.cmd](run_attack_benchmark.cmd)，或运行 
 
 用 `python scripts/attack_benchmark.py --list` 查看八类任务。`--example-all` 一次复算全部 96 条示例答案，`--category A7 --example` 单独复算 A7。每类的 [Python 入口和目录说明](examples/attack.md#统一接口) 都采用相同的输入和评分格式。
 
+**扩展版** 用 `python scripts/attack_benchmark.py --suite expanded --example-all` 一次复算 48 个任务、192 条输入。默认 core 保持原 96 条。查看[增量数据来源、历史清单及各类实验状态](examples/expanded.md)。
+
 ## 离线数据与示例
 
 Windows 双击 [run_benchmark.cmd](run_benchmark.cmd)，其他环境运行 `python scripts/benchmark.py`。仅需 Python 3.9+ 标准库。运行 `python scripts/benchmark.py --example` 可复算 16 条示例答案，预期答对 15 条。
