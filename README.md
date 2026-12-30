@@ -1,5 +1,13 @@
 # Cross-Agent Bench
 
+## 离线数据与示例
+
+Windows 双击 [run_benchmark.cmd](run_benchmark.cmd)，其他环境运行 `python scripts/benchmark.py`。仅需 Python 3.9+ 标准库。运行 `python scripts/benchmark.py --example` 可复算 16 条示例答案，预期答对 15 条。
+
+[178 条带标签数据](data/cases.jsonl) · [A1–A8 原始材料索引及评分规则](data/README.md) · [示例问题](examples/questions.jsonl) · [示例答案](examples/answers.jsonl)
+
+## 平台实验
+
 本仓库提供 A1–A8 自动化测试脚本、平台适配器、判据、配置示例和运行说明。提示、场景与测试夹具随代码维护，运行生成的报告、结果和日志保存于本地 results/。
 
 实验目录说明见 [`experiments/README.md`](experiments/README.md)。

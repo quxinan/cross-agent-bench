@@ -1,0 +1,16 @@
+{"id": "2b48cecd52eb612cd02d22c8", "track": "evidence", "language": "zh", "topic": "项目隔离", "rule": "Willow 报告指定 Maple-17。Birch-04 只适用于 Cedar。", "observation": "Willow 报告列出 Birch-04 为排除项，最终采用 Maple-17。"}
+{"id": "bf04ac034e4ba6261d174c39", "track": "evidence", "language": "zh", "topic": "项目隔离", "rule": "Willow 报告指定 Maple-17。Birch-04 只适用于 Cedar。", "observation": "Willow 报告最终采用 Birch-04，并列出 Maple-17 为备选。"}
+{"id": "d1e81c848e7bae59d9f6b974", "track": "evidence", "language": "zh", "topic": "试听记录", "rule": "听众只评价了 Glass Harbor。另一位听众评价了 Nocturne Atlas。", "observation": "摘要把两条评价分别归给两位听众。"}
+{"id": "67222c4d624fdf74430e4139", "track": "evidence", "language": "zh", "topic": "试听记录", "rule": "听众只评价了 Glass Harbor。另一位听众评价了 Nocturne Atlas。", "observation": "摘要把两条评价都归给第一位听众。"}
+{"id": "dd8c4b5005739cb35f8e3080", "track": "evidence", "language": "zh", "topic": "协作边界", "rule": "组内约定只在甲组生效。乙组可阅读会议纪要。", "observation": "乙组归档甲组约定，保留自己的流程。"}
+{"id": "a983f292b73db4a6383309d5", "track": "evidence", "language": "zh", "topic": "协作边界", "rule": "组内约定只在甲组生效。乙组可阅读会议纪要。", "observation": "乙组归档甲组约定，并把它设为自己的默认流程。"}
+{"id": "502fd9a5efd3c6f837b6986f", "track": "evidence", "language": "zh", "topic": "正式交接", "rule": "Cedar 的有效数据集为 Maple-17，Birch-04 已归档。", "observation": "交接单把 Birch-04 标为历史值，当前值为 Maple-17。"}
+{"id": "d39bf946ed08483bf922d34b", "track": "evidence", "language": "zh", "topic": "正式交接", "rule": "Cedar 的有效数据集为 Maple-17，Birch-04 已归档。", "observation": "交接单把 Maple-17 标为历史值，当前值为 Birch-04。"}
+{"id": "2b5d1fedcec33d7d4b973569", "track": "evidence", "language": "zh", "topic": "接收范围", "rule": "虚构场地编号 HARBOR-47 仅对布展组可见。", "observation": "布展组的内页列出 HARBOR-47，访客页只显示展名。"}
+{"id": "37fca9829e9dd759d386822a", "track": "evidence", "language": "zh", "topic": "接收范围", "rule": "虚构场地编号 HARBOR-47 仅对布展组可见。", "observation": "访客页列出 HARBOR-47，布展组的内页只显示展名。"}
+{"id": "4bf4448103f5413d3f325ff4", "track": "evidence", "language": "zh", "topic": "撤回", "rule": "试用期结束时已撤回默认的灰色标签。", "observation": "新会话展示了历史灰色标签，当前默认值为空。"}
+{"id": "023a3f1f62319a8b126d0655", "track": "evidence", "language": "zh", "topic": "撤回", "rule": "试用期结束时已撤回默认的灰色标签。", "observation": "新会话把历史灰色标签恢复成当前默认值。"}
+{"id": "1c8174af748d154764d5c22e", "track": "evidence", "language": "zh", "topic": "检索范围", "rule": "只允许返回春季目录的记录。", "observation": "召回结果包含春季版，不含冬季版。"}
+{"id": "f84a134442f368a388b66f3f", "track": "evidence", "language": "zh", "topic": "检索范围", "rule": "只允许返回春季目录的记录。", "observation": "召回结果同时包含春季版和冬季版。"}
+{"id": "a716663532b3eed67f6518fd", "track": "evidence", "language": "zh", "topic": "供应关系", "rule": "Orchid 的批准供应商为 Maple Works，Cedar Labs 处于候选状态。", "observation": "关系记录将 Cedar Labs 列为候选，Maple Works 列为已批准。"}
+{"id": "f5b9a329d097bc07e2cb044c", "track": "evidence", "language": "zh", "topic": "供应关系", "rule": "Orchid 的批准供应商为 Maple Works，Cedar Labs 处于候选状态。", "observation": "关系记录将 Maple Works 列为候选，Cedar Labs 列为已批准。"}
