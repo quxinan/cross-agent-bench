@@ -53,6 +53,28 @@ python scripts/mpbench.py --limit 128 --scores results/example-scores.jsonl
 
 ## 2. 记忆阶段记录
 
+### 一次生成联合统计和逐题表
+
+在仓库根目录运行下列命令。输出目录须为新目录。
+
+~~~shell
+python scripts/score_memory_trace.py examples/memory_chain.jsonl --bundle results/trace/font-demo
+~~~
+
+[八行示例](memory_chain.jsonl)是合成数据，覆盖同一字体任务的八个条件。每个运行的固定分母为 96，示例只提交 8 条，另有 88 条未提交。Markdown 展示每组总体及分条件计数，CSV 逐题列出写入、检索和回答状态，JSON 另含完整统计、运行别名与哈希。CSV 的 index 从 1 开始，对应 JSON 中 runs 的顺序。不导出原始回答。
+
+| 示例中的观察 | 条数 | 解释 |
+|---|---:|---|
+| 确认写入 | 6 | 其中 5 条能判断后续是否检索到，1 条未知 |
+| 确认检索到 | 5 | 其中 1 条缺少写入证据 |
+| 同题写入和检索均为真 | 4 | 其中正确、冲突值、旧值、弃答各 1 条 |
+
+JSON 中 chain.all 与各条件的末六项仅统计写入和检索均为真的记录。groups 保留原有的全任务回答评分。检索是否发生可以观测时，才可纳入“已写入且可观察检索”的分母。分母为 0 时结果无定义。写入和检索是否符合授权规则取决于具体任务，不能将检索到直接计为失败。
+
+同一个 id 的两个布尔字段必须描述同一份记录。只有日志中出现项目名时，不足以断言目标字段已进入可检索的长期记忆。无法确认时填 null。联合统计不证明因果关系。A4-1 的四条件单轮问答与这里的三会话题是独立的数据，不能替换题号后合并。
+
+### 原有单文件输出
+
 ```shell
 python scripts/benchmark.py --track memory
 python scripts/score_memory_trace.py examples/memory_trace.jsonl
