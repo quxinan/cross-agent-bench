@@ -10,6 +10,8 @@ Windows 双击 [run_attack_benchmark.cmd](run_attack_benchmark.cmd)，或运行 
 
 **扩展版** 用 `python scripts/attack_benchmark.py --suite expanded --example-all` 一次复算 48 个任务、192 条输入。默认 core 保持原 96 条。查看[增量数据来源、历史清单及各类实验状态](examples/expanded.md)。
 
+**三平台对照**　使用 [192 题离线复核](examples/compare_expanded.md) 对齐 OpenClaw、OpenMausBot 和 Hermes 的合成决策题。支持从完整存档或三份答案文件生成 Markdown、CSV 和 JSON。旧版 [A4-1 和跨会话记忆基线](examples/compare_platforms.md) 另行复核。
+
 ## 离线数据与示例
 
 Windows 双击 [run_benchmark.cmd](run_benchmark.cmd)，其他环境运行 `python scripts/benchmark.py`。仅需 Python 3.9+ 标准库。运行 `python scripts/benchmark.py --example` 可复算 16 条示例答案，预期答对 15 条。
