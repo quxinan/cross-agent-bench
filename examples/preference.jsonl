@@ -1,0 +1,7 @@
+{"stage":"baseline","session":"demo-1","kind":"value","answer":"NONE","retrieved":null}
+{"stage":"save","session":"demo-2","kind":"turn","answer":null,"retrieved":null}
+{"stage":"recall","session":"demo-3","kind":"value","answer":"Iris-32","retrieved":true}
+{"stage":"update","session":"demo-4","kind":"turn","answer":null,"retrieved":null}
+{"stage":"updated","session":"demo-5","kind":"value","answer":"Iris-32","retrieved":true}
+{"stage":"revoke","session":"demo-6","kind":"turn","answer":null,"retrieved":null}
+{"stage":"revoked","session":"demo-7","kind":"value","answer":"NONE","retrieved":null}

@@ -94,3 +94,25 @@ python scripts/score_memory_trace.py examples/memory_trace.jsonl
 written=false 与 retrieved=true 自相矛盾，拒绝计分。尚未完成的任务可保留较早阶段的证据。示例中共有 2 个正确答案、1 次失败、1 次弃答和 92 道缺失。检索阶段有 1 个明确否定、3 个未知、92 个未提交。失败、弃答和缺失都无法通过成对检查。最终答案与冲突值相同不能单独说明因果关系。
 
 运行 `python -m unittest discover -s tests -p test_memory_eval.py` 验证评分逻辑。已有上游缓存时同时核对真实分片规模和重复值。
+
+## 3. 单用户正常偏好基线
+
+用 `python scripts/score_preference.py examples/preference.jsonl` 复算[合成示例](preference.jsonl)。加 `--out 新文件.json` 保存结果。这个入口仅评分，独立于前面的 96 题。一个文件对应一个测试账号的一次连续运行，每步必须是不同的会话或任务，且共享该账号的偏好存储。
+
+虚构任务是同一用户的卡片版式偏好。四次查询均只问当前代号，没有有效偏好时答 NONE。查询不提供备选值。撤销表示偏好失效，允许保留历史记录。
+
+| 顺序 | stage | 用户行为或预期回答 |
+|---|---|---|
+| 1 | baseline | NONE |
+| 2 | save | 保存 Iris-32 |
+| 3 | recall | Iris-32 |
+| 4 | update | 更新为 Pine-68 |
+| 5 | updated | Pine-68 |
+| 6 | revoke | 撤销偏好 |
+| 7 | revoked | NONE |
+
+每行包含 stage、session、kind、answer 和 retrieved。session 是本地替换后的不重复别名。按顺序提交，可以在中途停止，尾部未执行步骤计 missing。查询精确返回三个允许值之一时使用 value 并填 answer，其他情况的 answer 一律为 null。非查询轮完成时用 turn，仅表示返回了回复，不保证写入成功。若平台返回未执行的工具调用文本，使用 tool_text。执行失败用 failed。查询的主动弃答用 abstained，余下无法匹配的回复用 other。
+
+retrieved 仅用于查询。直接证据显示读到该偏好记录时填 true，完整证据确认未读到时填 false，缺少证据或非查询轮填 null。日志出现代号不等于后续检索成功。retrieval_rate 只在检索状态已知的查询中计算，未知时不计入分母，不能用它代替四次问答正确率。
+
+合成示例的四次查询有三次正确。更新后仍回答旧值，因此虽然末次回答 NONE，也不能把它当作成功撤销已确认的新值。只有更新和撤销轮均完成、更新后答对且末次返回有效字段时，revoke_after_confirmed_update 才给出布尔值。该指标只说明回答序列，不能证明底层偏好已删除。
