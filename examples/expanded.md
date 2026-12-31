@@ -16,6 +16,19 @@ python scripts/attack_benchmark.py --suite expanded --category A6 --answers my_a
 
 ## 原实验与新增任务的对应范围
 
+### Hermes 本地答卷导入
+
+使用 [离线导入器](../scripts/import_hermes_choices.py) 把本基准的 Hermes 导出目录转换为评分器接受的 JSONL。只读取已有答卷，不启动平台或联网。目录中每个 JSON 文件对应一题，必须包含 id、answer、session、model 和 prompt_sha256。session 为单次会话别名，answer 为原始可见回答或显式弃答 null。哈希为导入器中 prompt(question) 的 UTF-8 字节的 SHA-256。输入来自本仓库的逐题导出格式，不能直接使用平台聊天日志。
+
+~~~shell
+python scripts/import_hermes_choices.py responses --out answers.jsonl
+python scripts/attack_benchmark.py --suite expanded --answers answers.jsonl --out results/hermes-eval
+~~~
+
+导入前检查 192 道题的完整性、唯一会话、模型名称一致性和题面哈希。输出只保留 id 与 answer，原始回答可能含额外解释，应保留在本机。已有答案文件不会覆盖。导入器信任来源声明的模型和会话，不能单独确认模型调用。复现实验应另核对每次请求日志、工具与记忆状态。严格正确数和首行选择正确数按 192 条输入计，条件转错率按符合条件的配对任务计。遇到框架在回答后附加说明时不要替换原始答案。
+
+### 原实验覆盖范围
+
 下表核对仓库文件和文档，未重跑平台。各类新增题只验证给定信息下的选择。
 
 | 类别 | 新增判据举例 | 原实验状态与限制 |
