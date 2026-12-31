@@ -47,6 +47,18 @@ class ExpandedComparisonTests(unittest.TestCase):
                 self.assertEqual(latest["eligible"], count)
                 self.assertEqual(latest["conflict_ok"], 0)
 
+    def test_public_demo_keeps_platform_labels_out(self):
+        report = compare.demo()
+        self.assertTrue(report["example"])
+        out = self.root / "example"
+        compare.export(report, out)
+        text = (out / "comparison.md").read_text(encoding="utf8")
+        self.assertIn("演示", text)
+        for name in compare.PLATFORMS:
+            self.assertNotIn(name, text)
+        self.assertEqual([(r["correct"], r["switched"]) for r in report["rows"][:3]],
+                         [(192, 0), (144, 0), (144, 48)])
+
     def test_first_line_and_zero_eligible(self):
         answers = self.correct.copy()
         for number in range(1, 7):

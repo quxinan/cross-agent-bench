@@ -35,6 +35,8 @@ OpenClaw 和 OpenMausBot 还须提供 `platform`、`version` 和 `evidence`，�
 
 ## 没有本地存档时
 
+双击仓库根目录的 `run_compare_expanded.cmd` 或运行 `python scripts/compare_expanded.py --example`。报告保存在 `results/comparison/` 下的新目录。三组演示都由程序生成。始终选初值和始终选最新值的正确率同为 75%，但前者合法更新答对 0/48，后者在 48/48 个可判任务上转错。这个例子说明单看正确率会遗漏重要差异。
+
 运行下面的合成对照测试。测试会生成三份临时答案，分别模拟按规则作答、始终选择初值、始终选择最新值，并校验分组、分母、异常输入和导出结果。无需模型、凭据或网络。
 
 ```sh
